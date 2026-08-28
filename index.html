@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Flip & Match - Present Continuous</title>
+<style>
+    * { box-sizing: border-box; }
+    body {
+        margin: 0;
+        font-family: Arial, Helvetica, sans-serif;
+        background: linear-gradient(135deg, #eef7ff, #f8f5ff);
+        color: #203040;
+        min-height: 100vh;
+    }
+    .container {
+        width: min(1000px, 94%);
+        margin: 0 auto;
+        padding: 24px 0 40px;
+    }
+    header {
+        text-align: center;
+        margin-bottom: 18px;
+    }
+    h1 {
+        margin: 0 0 6px;
+        font-size: clamp(28px, 5vw, 46px);
+    }
+    .subtitle {
+        margin: 0;
+        color: #5b6775;
+        font-size: 16px;
+    }
+    .panel {
+        background: white;
+        border-radius: 18px;
+        padding: 16px 18px;
+        box-shadow: 0 8px 28px rgba(30, 60, 90, .10);
+        margin-bottom: 18px;
+    }
+    .howto {
+        line-height: 1.55;
+        text-align: center;
+    }
+    .stats {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 10px;
+        margin-top: 14px;
+    }
+    .stat {
+        background: #f4f8fc;
+        border-radius: 12px;
+        padding: 10px;
+        text-align: center;
+    }
+    .stat b {
+        display: block;
+        font-size: 22px;
+        margin-top: 3px;
+    }
+    .game {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 14px;
+        perspective: 1000px;
+    }
+    .card {
+        aspect-ratio: 1 / 1;
+        border: 0;
+        padding: 0;
+        background: transparent;
+        cursor: pointer;
+        perspective: 1000px;
+    }
+    .card-inner {
+        width: 100%;
+        height: 100%;
+        position: relative;
+        transition: transform .55s;
+        transform-style: preserve-3d;
+    }
+    .card.flipped .card-inner,
+    .card.matched .card-inner {
+        transform: rotateY(180deg);
+    }
+    .face {
+        position: absolute;
+        inset: 0;
+        border-radius: 16px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        backface-visibility: hidden;
+        box-shadow: 0 5px 16px rgba(30, 60, 90, .13);
+    }
+    .front {
+        background: #315f9b;
+        color: white;
+        font-size: clamp(30px, 6vw, 54px);
+        font-weight: bold;
+    }
+    .front::after { content: "?"; }
+    .back {
+        background: white;
+        transform: rotateY(180deg);
+        padding: 10px;
+        text-align: center;
+        font-size: clamp(15px, 2vw, 20px);
+        font-weight: 700;
+        line-height: 1.25;
+        border: 3px solid #d9e8f8;
+    }
+    .back .emoji {
+        display: block;
+        font-size: clamp(32px, 6vw, 55px);
+        margin-bottom: 8px;
+    }
+    .matched .back {
+        border-color: #68b684;
+        background: #f0fff5;
+    }
+    .wrong .back {
+        animation: shake .35s;
+    }
+    @keyframes shake {
+        0%,100% { transform: rotateY(180deg) translateX(0); }
+        25% { transform: rotateY(180deg) translateX(-5px); }
+        75% { transform: rotateY(180deg) translateX(5px); }
+    }
+    .controls {
+        display: flex;
+        gap: 10px;
+        justify-content: center;
+        margin-top: 18px;
+        flex-wrap: wrap;
+    }
+    button.control {
+        border: 0;
+        border-radius: 10px;
+        padding: 11px 18px;
+        font-size: 15px;
+        font-weight: 700;
+        cursor: pointer;
+        background: #315f9b;
+        color: white;
+    }
+    button.control.secondary {
+        background: #e9eef5;
+        color: #31445a;
+    }
+    .message {
+        text-align: center;
+        font-weight: 700;
+        min-height: 26px;
+        margin-top: 12px;
+    }
+    .result {
+        display: none;
+        text-align: center;
+        margin-top: 18px;
+        padding: 18px;
+        border-radius: 14px;
+        background: #f3fbf6;
+        border: 2px solid #bfe5cc;
+    }
+    .result.show { display: block; }
+    .result h2 { margin: 0 0 8px; }
+    .teacher-note {
+        margin-top: 18px;
+        font-size: 14px;
+        color: #5b6775;
+        text-align: center;
+    }
+    @media (max-width: 650px) {
+        .game { grid-template-columns: repeat(3, 1fr); gap: 10px; }
+        .stats { grid-template-columns: repeat(2, 1fr); }
+        .container { padding-top: 16px; }
+    }
+</style>
+</head>
+<body>
+<div class="container">
+    <header>
+        <h1>🃏 Flip & Match</h1>
+        <p class="subtitle">Present Continuous Tense • What are they doing?</p>
+    </header>
+
+    <div class="panel">
+        <div class="howto">
+            <strong>How to play:</strong>
+            Flip two cards. Match the <strong>picture/action</strong> with the correct
+            <strong>Present Continuous sentence</strong>.
+            <br>Example: 🏃 → <em>He is running.</em>
+        </div>
+        <div class="stats">
+            <div class="stat">Pairs Matched<b id="pairs">0 / 6</b></div>
+            <div class="stat">Moves<b id="moves">0</b></div>
+            <div class="stat">Time<b id="time">00:00</b></div>
+            <div class="stat">Score<b id="score">0</b></div>
+        </div>
+    </div>
+
+    <div class="panel">
+        <div id="game" class="game"></div>
+        <div id="message" class="message">Find all 6 pairs!</div>
+
+        <div class="controls">
+            <button class="control" onclick="newGame()">🔄 New Game</button>
+            <button class="control secondary" onclick="showHint()">💡 Hint</button>
+        </div>
+
+        <div id="result" class="result">
+            <h2>🎉 Excellent!</h2>
+            <div id="resultText"></div>
+            <div class="controls">
+                <button class="control" onclick="newGame()">Play Again</button>
+            </div>
+        </div>
+    </div>
+
+    <p class="teacher-note">
+        Teacher use: students can play individually, in pairs, or in small groups.
+        The game works offline in a browser.
+    </p>
+</div>
+
+<script>
+const pairsData = [
+    { id: 1, emoji: "📖", picture: "Reading", sentence: "She is reading a book." },
+    { id: 2, emoji: "⚽", picture: "Playing football", sentence: "They are playing football." },
+    { id: 3, emoji: "🍳", picture: "Cooking", sentence: "He is cooking." },
+    { id: 4, emoji: "🎸", picture: "Playing the guitar", sentence: "She is playing the guitar." },
+    { id: 5, emoji: "🏊", picture: "Swimming", sentence: "He is swimming." },
+    { id: 6, emoji: "✍️", picture: "Writing", sentence: "They are writing." }
+];
+
+let cards = [];
+let firstCard = null;
+let secondCard = null;
+let lockBoard = false;
+let matched = 0;
+let moves = 0;
+let score = 0;
+let seconds = 0;
+let timer = null;
+let started = false;
+
+function shuffle(array) {
+    for (let i = array.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [array[i], array[j]] = [array[j], array[i]];
+    }
+    return array;
+}
+
+function newGame() {
+    clearInterval(timer);
+    matched = 0;
+    moves = 0;
+    score = 0;
+    seconds = 0;
+    firstCard = null;
+    secondCard = null;
+    lockBoard = false;
+    started = false;
+
+    cards = [];
+    pairsData.forEach(p => {
+        cards.push({
+            id: p.id, type: "picture", emoji: p.emoji, text: p.picture
+        });
+        cards.push({
+            id: p.id, type: "sentence", emoji: "", text: p.sentence
+        });
+    });
+    shuffle(cards);
+    render();
+    updateStats();
+    document.getElementById("message").textContent = "Find all 6 pairs!";
+    document.getElementById("result").classList.remove("show");
+}
+
+function startTimer() {
+    if (started) return;
+    started = true;
+    timer = setInterval(() => {
+        seconds++;
+        updateStats();
+    }, 1000);
+}
+
+function render() {
+    const game = document.getElementById("game");
+    game.innerHTML = "";
+    cards.forEach((c, index) => {
+        const button = document.createElement("button");
+        button.className = "card";
+        button.dataset.index = index;
+        button.setAttribute("aria-label", "Hidden card");
+        button.innerHTML = `
+            <div class="card-inner">
+                <div class="face front"></div>
+                <div class="face back">
+                    ${c.emoji ? `<span class="emoji">${c.emoji}</span>` : ""}
+                    <span>${c.text}</span>
+                </div>
+            </div>`;
+        button.addEventListener("click", () => flipCard(button, index));
+        game.appendChild(button);
+    });
+}
+
+function flipCard(cardEl, index) {
+    if (lockBoard || cardEl.classList.contains("flipped") || cardEl.classList.contains("matched")) return;
+    startTimer();
+
+    cardEl.classList.add("flipped");
+
+    if (!firstCard) {
+        firstCard = { el: cardEl, index };
+        return;
+    }
+
+    secondCard = { el: cardEl, index };
+    moves++;
+    lockBoard = true;
+
+    const a = cards[firstCard.index];
+    const b = cards[secondCard.index];
+
+    if (a.id === b.id && a.type !== b.type) {
+        setTimeout(() => {
+            firstCard.el.classList.add("matched");
+            secondCard.el.classList.add("matched");
+            matched++;
+            score += Math.max(100 - moves * 2, 40);
+            document.getElementById("message").textContent = "✅ Correct match!";
+            resetTurn();
+            updateStats();
+
+            if (matched === pairsData.length) finishGame();
+        }, 350);
+    } else {
+        firstCard.el.classList.add("wrong");
+        secondCard.el.classList.add("wrong");
+        setTimeout(() => {
+            firstCard.el.classList.remove("flipped", "wrong");
+            secondCard.el.classList.remove("flipped", "wrong");
+            document.getElementById("message").textContent = "❌ Not a match. Try again!";
+            resetTurn();
+            updateStats();
+        }, 850);
+    }
+}
+
+function resetTurn() {
+    [firstCard, secondCard] = [null, null];
+    lockBoard = false;
+}
+
+function updateStats() {
+    document.getElementById("pairs").textContent = `${matched} / ${pairsData.length}`;
+    document.getElementById("moves").textContent = moves;
+    document.getElementById("score").textContent = score;
+    const m = String(Math.floor(seconds / 60)).padStart(2, "0");
+    const s = String(seconds % 60).padStart(2, "0");
+    document.getElementById("time").textContent = `${m}:${s}`;
+}
+
+function finishGame() {
+    clearInterval(timer);
+    let performance = "Keep practicing!";
+    if (score >= 600) performance = "🏆 Outstanding!";
+    else if (score >= 450) performance = "🌟 Great job!";
+    else if (score >= 300) performance = "👏 Good job!";
+
+    document.getElementById("message").textContent = "🎉 All pairs matched!";
+    document.getElementById("resultText").innerHTML =
+        `${performance}<br><br>
+         <strong>Score:</strong> ${score} &nbsp; | &nbsp;
+         <strong>Moves:</strong> ${moves} &nbsp; | &nbsp;
+         <strong>Time:</strong> ${document.getElementById("time").textContent}`;
+    document.getElementById("result").classList.add("show");
+}
+
+function showHint() {
+    if (lockBoard) return;
+    const hidden = [...document.querySelectorAll(".card:not(.flipped):not(.matched)")];
+    if (!hidden.length) return;
+
+    const card = hidden[Math.floor(Math.random() * hidden.length)];
+    const index = Number(card.dataset.index);
+    const id = cards[index].id;
+    const partnerIndex = cards.findIndex((c, i) =>
+        i !== index && c.id === id && !document.querySelector(`.card[data-index="${i}"]`).classList.contains("matched")
+    );
+    if (partnerIndex < 0) return;
+
+    const partner = document.querySelector(`.card[data-index="${partnerIndex}"]`);
+    card.classList.add("flipped");
+    partner.classList.add("flipped");
+
+    setTimeout(() => {
+        if (!card.classList.contains("matched")) card.classList.remove("flipped");
+        if (!partner.classList.contains("matched")) partner.classList.remove("flipped");
+    }, 900);
+
+    score = Math.max(0, score - 25);
+    updateStats();
+}
+
+newGame();
+</script>
+</body>
+</html>
